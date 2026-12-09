@@ -1,0 +1,161 @@
+
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ==========================================
+# Virtual Environments
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
+virtualenv/
+.python-version
+
+# ==========================================
+# Environment Variables & Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+secrets/
+credentials/
+config/secrets.*
+
+# ==========================================
+# Testing & Coverage
+# ==========================================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+test-results/
+
+# ==========================================
+# Type Checking & Linting
+# ==========================================
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.pyright/
+
+# ==========================================
+# IDEs & Editors
+# ==========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.spyderproject
+.spyproject
+.ropeproject
+
+# ==========================================
+# Jupyter Notebook
+# ==========================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# ==========================================
+# Logs & Temporary Files
+# ==========================================
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+
+# ==========================================
+# OS Generated Files
+# ==========================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==========================================
+# AI / ML Models
+# ==========================================
+models/
+checkpoints/
+weights/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.gguf
+*.bin
+
+# ==========================================
+# RAG / Vector Databases
+# ==========================================
+qdrant_storage/
+chroma/
+chroma_db/
+faiss_index/
+vector_store/
+embeddings_cache/
+
+# ==========================================
+# LangChain / AI Cache
+# ==========================================
+.cache/
+.cache_huggingface/
+huggingface_cache/
+transformers_cache/
+
+# ==========================================
+# Uploaded / Processed Documents
+# ==========================================
+uploads/
+processed_documents/
+ingested_documents/
+
+# ==========================================
+# Database Files
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+
+# ==========================================
+# Docker / Runtime
+# ==========================================
+.docker/
+docker-data/

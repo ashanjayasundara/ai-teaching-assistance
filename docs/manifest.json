@@ -1,0 +1,63 @@
+{
+  "corpus": "Northstar Learning synthetic RAG test corpus",
+  "notice": "All organizations, people, phone numbers, and policies in this corpus are fictional test data.",
+  "documents": [
+    {
+      "file": "01_company_overview.md",
+      "format": "md"
+    },
+    {
+      "file": "02_access_control_policy.md",
+      "format": "md"
+    },
+    {
+      "file": "03_data_retention_standard.md",
+      "format": "md"
+    },
+    {
+      "file": "04_incident_response_playbook.docx",
+      "format": "docx"
+    },
+    {
+      "file": "05_api_integration_guide.pdf",
+      "format": "pdf"
+    },
+    {
+      "file": "06_remote_work_quickstart.txt",
+      "format": "txt"
+    },
+    {
+      "file": "07_product_faq.md",
+      "format": "md"
+    },
+    {
+      "file": "08_legacy_access_policy.txt",
+      "format": "txt"
+    },
+    {
+      "file": "09_rag_evaluation_cases.md",
+      "format": "md"
+    },
+    {
+      "file": "10_platform_onboarding.pptx",
+      "format": "pptx"
+    }
+  ],
+  "recommended_metadata": [
+    "document_id",
+    "title",
+    "owner",
+    "status",
+    "effective_date",
+    "last_updated",
+    "source_format"
+  ],
+  "test_features": [
+    "multi-format ingestion",
+    "policy retrieval",
+    "metadata filtering",
+    "current-vs-archived policy",
+    "answer abstention",
+    "citation grounding"
+  ]
+}

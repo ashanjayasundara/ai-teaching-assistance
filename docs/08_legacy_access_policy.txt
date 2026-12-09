@@ -1,0 +1,10 @@
+ARCHIVED POLICY — DO NOT USE FOR CURRENT ACCESS DECISIONS
+Document ID: NS-SEC-001
+Owner: Information Security
+Published: 2024-02-01
+Superseded: 2026-09-01
+Status: Archived
+
+This archived policy stated that standard workforce access reviews were performed annually and MFA was recommended for remote access.
+
+This document has been retained for historical reference only. The current requirements are defined in Access Control Policy NS-SEC-004, effective 2026-09-01.

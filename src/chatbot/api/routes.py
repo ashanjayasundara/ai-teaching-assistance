@@ -1,0 +1,61 @@
+import json
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+from fastapi.responses import StreamingResponse
+from chatbot.services.chat_service import ChatService
+
+router = APIRouter()
+
+chat_service = ChatService()
+
+
+class ChatRequest(BaseModel):
+    question: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat(request: ChatRequest):
+
+    answer = chat_service.chat(request.question)
+
+    return ChatResponse(answer=answer)
+
+@router.post("/chat/stream")
+async def stream_chat(request: ChatRequest):
+
+    async def event_generator():
+
+        try:
+            async for token in chat_service.stream_chat(request.question):
+
+                event_data = json.dumps({
+                    "type": "token",
+                    "content": token
+                })
+
+                yield f"data: {event_data}\n\n"
+
+            yield "data: [DONE]\n\n"
+
+        except Exception as e:
+            error_data = json.dumps({
+                "type": "error",
+                "message": str(e)
+            })
+
+            yield f"data: {error_data}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"
+        }
+    )

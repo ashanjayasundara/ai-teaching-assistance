@@ -1,0 +1,23 @@
+NORTHSTAR LEARNING — REMOTE WORK QUICKSTART
+Document ID: NS-IT-012
+Owner: IT Operations
+Version: 2.1
+Last updated: 2026-11-02
+
+CONNECTING
+1. Connect to the company VPN using your individual workforce account.
+2. Complete MFA when prompted.
+3. Open the internal portal from a company-managed device.
+4. If the VPN fails twice, capture the error code and contact the Service Desk.
+
+DEVICE SECURITY
+- Enable automatic operating-system updates.
+- Use full-disk encryption.
+- Lock your screen whenever you leave your workstation.
+- Do not store student data on personal devices.
+- Report a lost or stolen company device immediately.
+
+SUPPORT
+Service Desk hours: Monday–Friday, 08:00–18:00 Sri Lanka time.
+Priority 1 incidents can be reported through the 24-hour incident hotline: +94 11 555 0199.
+Never send passwords, MFA codes, or recovery codes to support staff.
