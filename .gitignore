@@ -159,3 +159,6 @@ ingested_documents/
 # ==========================================
 .docker/
 docker-data/
+
+docker/*
+!docker/docker-compose.yml

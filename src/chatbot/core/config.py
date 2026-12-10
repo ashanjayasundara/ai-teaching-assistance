@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.2"
+    EMBEDDING_MODEL:str = ""
 
     AWS_REGION: str = "us-east-1"
     AWS_BEDROCK_MODEL_ID: str = ""

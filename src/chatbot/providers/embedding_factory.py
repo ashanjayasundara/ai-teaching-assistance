@@ -12,7 +12,7 @@ def create_embeddings()-> Embeddings:
     if provider == "ollama":
 
         return OllamaEmbeddings(
-            model=settings.OLLAMA_MODEL,
+            model=settings.EMBEDDING_MODEL,
             base_url=settings.OLLAMA_BASE_URL,
         )
 
