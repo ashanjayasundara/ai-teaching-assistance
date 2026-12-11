@@ -6,6 +6,7 @@ from langchain_openai import AzureOpenAIEmbeddings
 from chatbot.core.config import settings
 
 
+
 def create_embeddings()-> Embeddings:
     provider = settings.EMBEDDING_PROVIDER.lower()
 

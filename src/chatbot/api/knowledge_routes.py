@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from chatbot.core.config import settings
 
+from chatbot.core.dependencies import get_document_index_service
 from chatbot.schemas.document import (
     FolderIngestRequest,
     FileIngestRequest,
@@ -11,9 +12,9 @@ from chatbot.schemas.document import (
     DocumentUpdateRequest,
 )
 
-from chatbot.services.document_index_service import (
-    DocumentIndexService,
-)
+# from chatbot.services.document_index_service import (
+#     DocumentIndexService,
+# )
 
 
 router = APIRouter(
@@ -21,7 +22,7 @@ router = APIRouter(
     tags=["Knowledge Base"],
 )
 
-index_service = DocumentIndexService()
+index_service = get_document_index_service()
 
 DOCUMENTS_ROOT = Path(
     settings.DOCUMENTS_ROOT

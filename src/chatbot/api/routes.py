@@ -3,11 +3,13 @@ import json
 from fastapi import APIRouter
 from pydantic import BaseModel
 from fastapi.responses import StreamingResponse
+from chatbot.core.dependencies import get_chat_service
+from chatbot.services import document_index_service
 from chatbot.services.chat_service import ChatService
 
 router = APIRouter()
 
-chat_service = ChatService()
+chat_service = get_chat_service()
 
 
 class ChatRequest(BaseModel):

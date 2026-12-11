@@ -25,10 +25,16 @@ class Settings(BaseSettings):
     DOCUMENTS_ROOT: str = ""
     CHUNK_SIZE: int = 100
     CHUNK_OVERLAP: int = 100
+    MAX_GENERATED_TOKENS: int = 100
+    CONTEXT_WINDOW_SIZE: int = 100
 
     QDRANT_URL: str = ""
     QDRANT_API_KEY:str = ""
     QDRANT_COLLECTION:str ="knowledge-base"
+
+    REDIS_CACHE_HOST:str =""
+    REDIS_CACHE_PORT:int = 6379
+    REDIS_CACHE_DB:str = "rag"
 
 
     model_config = SettingsConfigDict(

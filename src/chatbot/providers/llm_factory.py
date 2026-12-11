@@ -15,6 +15,9 @@ def create_llm() -> BaseChatModel:
             model=settings.OLLAMA_MODEL,
             base_url=settings.OLLAMA_BASE_URL,
             temperature=settings.TEMPERATURE,
+            num_predict=settings.MAX_GENERATED_TOKENS,
+            num_ctx=settings.CONTEXT_WINDOW_SIZE,
+            keep_alive="10m",
         )
 
     elif provider == "aws":
