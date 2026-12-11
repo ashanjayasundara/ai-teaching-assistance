@@ -1,13 +1,18 @@
+import json
+
 from langchain_core.prompts import ChatPromptTemplate
+from chatbot.core.dependencies import get_cache_service
 from chatbot.providers.llm_factory import create_llm
 from chatbot.services.document_index_service import DocumentIndexService
+from chatbot.core.config import settings
 
 
 class ChatService:
 
     def __init__(self, document_index_service: DocumentIndexService):
         self.llm = create_llm()
-
+        self.cache = get_cache_service()
+        self.collection = settings.QDRANT_COLLECTION
         self.prompt = ChatPromptTemplate.from_messages(
             [
                 (
@@ -46,19 +51,68 @@ Retrieved context:
         self.vector_store = document_index_service.vector_store
         self.chain = self.prompt | self.llm
 
-    def chat(self, question: str) -> str:
+    def chat(self, question: str, user_id: str) -> str:
+        cache_key = self.cache.generate_key(
+            question,
+            user_id,
+            self.collection,
+        )
+
+        cached_response = self.cache.get(cache_key)
+
+        if cached_response is not None:
+            print("Response cache HIT")
+            return cached_response
+
         documents = self.vector_store.similarity_search(question, k=3)
         context = "\n\n".join(doc.page_content for doc in documents)
 
         response = self.chain.invoke({"context": context, "question": question})
-        return response.content
+        answer = response.content
 
-    async def stream_chat(self, question: str):
+        self.cache.set(
+            cache_key,
+            answer,
+            ttl=3600,
+        )
+
+        return answer
+
+    async def stream_chat(self, question: str, user_id: str):
+        cache_key = self.cache.generate_key(
+            question,
+            user_id,
+            self.collection,
+        )
+        cached_answer = self.cache.get(cache_key)
+        if cached_answer is not None:
+            yield f"data: {json.dumps({'token': cached_answer})}\n\n"
+            yield "data: [DONE]\n\n"
+
+            return
+
         documents = await self.vector_store.asimilarity_search(question, k=4)
         context = "\n\n".join(doc.page_content for doc in documents)
+        full_response = []
 
         async for chunk in self.chain.astream(
             {"context": context, "question": question}
         ):
-            if chunk.content:
-                yield chunk.content
+            token = chunk.content
+
+            if not token:
+                continue
+            full_response.append(token)
+
+            yield f"data: {json.dumps({'token': token})}\n\n"
+            # if chunk.content:
+            #     yield chunk.content
+        
+        answer = "".join(full_response)
+        self.cache.set(
+            cache_key,
+            answer,
+            ttl=3600,
+        )
+
+        yield "data: [DONE]\n\n"

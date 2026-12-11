@@ -14,6 +14,7 @@ chat_service = get_chat_service()
 
 class ChatRequest(BaseModel):
     question: str
+    user_id: str
 
 
 class ChatResponse(BaseModel):
@@ -23,9 +24,10 @@ class ChatResponse(BaseModel):
 @router.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
 
-    answer = chat_service.chat(request.question)
+    answer = chat_service.chat(request.question, request.user_id)
 
     return ChatResponse(answer=answer)
+
 
 @router.post("/chat/stream")
 async def stream_chat(request: ChatRequest):
@@ -33,22 +35,18 @@ async def stream_chat(request: ChatRequest):
     async def event_generator():
 
         try:
-            async for token in chat_service.stream_chat(request.question):
+            async for token in chat_service.stream_chat(
+                request.question, request.user_id
+            ):
 
-                event_data = json.dumps({
-                    "type": "token",
-                    "content": token
-                })
+                event_data = json.dumps({"type": "token", "content": token})
 
                 yield f"data: {event_data}\n\n"
 
             yield "data: [DONE]\n\n"
 
         except Exception as e:
-            error_data = json.dumps({
-                "type": "error",
-                "message": str(e)
-            })
+            error_data = json.dumps({"type": "error", "message": str(e)})
 
             yield f"data: {error_data}\n\n"
 
@@ -58,6 +56,6 @@ async def stream_chat(request: ChatRequest):
         headers={
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
-            "X-Accel-Buffering": "no"
-        }
+            "X-Accel-Buffering": "no",
+        },
     )
