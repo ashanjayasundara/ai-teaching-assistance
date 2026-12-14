@@ -12,7 +12,7 @@ def get_document_index_service() -> DocumentIndexService:
 
 @lru_cache
 def get_chat_service() -> ChatService:
-    return ChatService(document_index_service=get_document_index_service())
+    return ChatService(document_index_service=get_document_index_service(), cache= get_cache_service())
 
 
 @lru_cache

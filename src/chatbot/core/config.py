@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     REDIS_CACHE_HOST:str =""
     REDIS_CACHE_PORT:int = 6379
-    REDIS_CACHE_DB:str = "rag"
+    REDIS_CACHE_DB_INDEX:int = 0
 
 
     model_config = SettingsConfigDict(

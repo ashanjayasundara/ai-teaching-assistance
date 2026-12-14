@@ -1,7 +1,7 @@
 import json
 
 from langchain_core.prompts import ChatPromptTemplate
-from chatbot.core.dependencies import get_cache_service
+from chatbot.core.response_cache import ResponseCache
 from chatbot.providers.llm_factory import create_llm
 from chatbot.services.document_index_service import DocumentIndexService
 from chatbot.core.config import settings
@@ -9,9 +9,9 @@ from chatbot.core.config import settings
 
 class ChatService:
 
-    def __init__(self, document_index_service: DocumentIndexService):
+    def __init__(self, document_index_service: DocumentIndexService, cache: ResponseCache):
         self.llm = create_llm()
-        self.cache = get_cache_service()
+        self.cache = cache
         self.collection = settings.QDRANT_COLLECTION
         self.prompt = ChatPromptTemplate.from_messages(
             [

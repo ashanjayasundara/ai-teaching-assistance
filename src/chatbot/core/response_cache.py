@@ -11,7 +11,7 @@ class ResponseCache:
         self.redis = redis.Redis(
             host=settings.REDIS_CACHE_HOST,
             port=settings.REDIS_CACHE_PORT,
-            db=settings.REDIS_CACHE_DB,
+            db=settings.REDIS_CACHE_DB_INDEX,
             decode_responses=True,
         )
 
