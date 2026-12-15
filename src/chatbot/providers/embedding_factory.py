@@ -1,39 +1,49 @@
+"""Factory for the embedding model, selected via ``EMBEDDING_PROVIDER``."""
+
 from langchain_core.embeddings import Embeddings
-from langchain_ollama import OllamaEmbeddings
-from langchain_aws import BedrockEmbeddings
-from langchain_openai import AzureOpenAIEmbeddings
 
-from chatbot.core.config import settings
+from chatbot.core.config import Settings
+from chatbot.core.exceptions import ConfigurationError
 
 
-
-def create_embeddings()-> Embeddings:
-    provider = settings.EMBEDDING_PROVIDER.lower()
+def create_embeddings(settings: Settings) -> Embeddings:
+    provider = settings.embedding_provider
 
     if provider == "ollama":
+        from langchain_ollama import OllamaEmbeddings
 
+        if not settings.embedding_model:
+            raise ConfigurationError("EMBEDDING_MODEL is required for EMBEDDING_PROVIDER=ollama")
         return OllamaEmbeddings(
-            model=settings.EMBEDDING_MODEL,
-            base_url=settings.OLLAMA_BASE_URL,
+            model=settings.embedding_model,
+            base_url=settings.ollama_base_url,
         )
 
-    elif provider == "aws":
+    if provider == "aws":
+        from langchain_aws import BedrockEmbeddings
 
+        if not settings.aws_embedding_model_id:
+            raise ConfigurationError(
+                "AWS_EMBEDDING_MODEL_ID is required for EMBEDDING_PROVIDER=aws"
+            )
         return BedrockEmbeddings(
-            model_id=settings.AWS_EMBEDDING_MODEL_ID,
-            region_name=settings.AWS_REGION,
+            model_id=settings.aws_embedding_model_id,
+            region_name=settings.aws_region,
         )
 
-    elif provider == "azure":
+    if provider == "azure":
+        from langchain_openai import AzureOpenAIEmbeddings
 
+        if not (settings.azure_openai_endpoint and settings.azure_embedding_deployment):
+            raise ConfigurationError(
+                "AZURE_OPENAI_ENDPOINT and AZURE_EMBEDDING_DEPLOYMENT are required "
+                "for EMBEDDING_PROVIDER=azure"
+            )
         return AzureOpenAIEmbeddings(
-            azure_endpoint=settings.AZURE_OPENAI_ENDPOINT,
-            azure_deployment=settings.AZURE_EMBEDDING_DEPLOYMENT,
-            api_key=settings.AZURE_OPENAI_API_KEY,
-            api_version=settings.AZURE_OPENAI_API_VERSION,
+            azure_endpoint=settings.azure_openai_endpoint,
+            azure_deployment=settings.azure_embedding_deployment,
+            api_key=settings.azure_openai_api_key,
+            api_version=settings.azure_openai_api_version,
         )
 
-    else:
-        raise ValueError(
-            f"Unsupported embedding provider: {provider}"
-        )
+    raise ConfigurationError(f"Unsupported embedding provider: {provider}")

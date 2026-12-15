@@ -1,14 +1,17 @@
-from langchain_community.utilities.sql_database import SQLDatabase
-from chatbot.core.config import settings
+"""Factory for the asyncpg connection pool used by SQL chat."""
+
+import asyncpg
+
+from chatbot.core.config import Settings
 
 
-def create_database() -> SQLDatabase:
-    dialect = settings.DB_DIALECT.lower()
-
-    if dialect == "postgresql":
-        return SQLDatabase.from_uri(
-            f"postgresql+psycopg://{settings.DB_USERNAME}:{settings.DB_PASSWORD}@{settings.DB_HOST}/{settings.DB_SCHEMA}"
-        )
-
-    else:
-        raise ValueError(f"Unsupported LLM provider: {dialect}")
+async def create_database_pool(settings: Settings) -> asyncpg.Pool:
+    return await asyncpg.create_pool(
+        host=settings.db_host,
+        port=settings.db_port,
+        user=settings.db_username,
+        password=settings.db_password.get_secret_value(),
+        database=settings.db_name,
+        min_size=settings.db_pool_min_size,
+        max_size=settings.db_pool_max_size,
+    )

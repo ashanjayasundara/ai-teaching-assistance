@@ -1,95 +1,108 @@
-import hashlib
-import uuid
+"""Indexing of documents into the Qdrant vector store."""
 
+import hashlib
+import logging
+import uuid
 from pathlib import Path
 
-from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_qdrant import QdrantVectorStore
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
-    VectorParams,
-    Filter,
     FieldCondition,
+    Filter,
     MatchValue,
+    VectorParams,
 )
 
-from langchain_qdrant import QdrantVectorStore
-
-from chatbot.core.config import settings
-from chatbot.providers.embedding_factory import create_embeddings
+from chatbot.schemas.document import IndexedDocument, SyncResult
 from chatbot.services.document_loader import DocumentLoader
+
+logger = logging.getLogger(__name__)
+
+_SCROLL_PAGE_SIZE = 256
 
 
 class DocumentIndexService:
-
-    def __init__(self):
-
-        self.embeddings = create_embeddings()
-
-        self.client = QdrantClient(
-            url=settings.QDRANT_URL,
-            api_key=settings.QDRANT_API_KEY or None,
+    def __init__(
+        self,
+        *,
+        client: QdrantClient,
+        embeddings: Embeddings,
+        collection_name: str,
+        chunk_size: int,
+        chunk_overlap: int,
+        loader: DocumentLoader | None = None,
+    ) -> None:
+        self._client = client
+        self._embeddings = embeddings
+        self._collection_name = collection_name
+        self._loader = loader or DocumentLoader()
+        self._splitter = RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+        )
+        self._ensure_collection()
+        self.vector_store = QdrantVectorStore(
+            client=client,
+            collection_name=collection_name,
+            embedding=embeddings,
         )
 
-        self.collection_name = settings.QDRANT_COLLECTION
+    # ------------------------------------------------------------------ setup
+    def _ensure_collection(self) -> None:
+        if self._client.collection_exists(self._collection_name):
+            return
 
-        self.splitter = RecursiveCharacterTextSplitter(
-            chunk_size=settings.CHUNK_SIZE,
-            chunk_overlap=settings.CHUNK_OVERLAP,
+        dimensions = len(self._embeddings.embed_query("Initialize embedding dimensions"))
+        self._client.create_collection(
+            collection_name=self._collection_name,
+            vectors_config=VectorParams(size=dimensions, distance=Distance.COSINE),
         )
+        logger.info("Created Qdrant collection %r (%d dims)", self._collection_name, dimensions)
 
-        self.loader = DocumentLoader()
+    # ---------------------------------------------------------------- queries
+    @staticmethod
+    def _source_filter(source: str) -> Filter:
+        return Filter(must=[FieldCondition(key="metadata.source", match=MatchValue(value=source))])
 
-        self.vector_store = self._initialize_vector_store()
+    def _stored_hash(self, source: str) -> str | None:
+        points, _ = self._client.scroll(
+            collection_name=self._collection_name,
+            scroll_filter=self._source_filter(source),
+            limit=1,
+            with_payload=True,
+            with_vectors=False,
+        )
+        if not points:
+            return None
+        return (points[0].payload or {}).get("metadata", {}).get("file_hash")
 
-    def _initialize_vector_store(self):
-
-        if not self.client.collection_exists(
-            self.collection_name
-        ):
-
-            sample_vector = self.embeddings.embed_query(
-                "Initialize embedding dimensions"
+    def _indexed_sources(self) -> set[str]:
+        sources: set[str] = set()
+        offset = None
+        while True:
+            points, offset = self._client.scroll(
+                collection_name=self._collection_name,
+                offset=offset,
+                limit=_SCROLL_PAGE_SIZE,
+                with_payload=True,
+                with_vectors=False,
             )
+            for point in points:
+                source = (point.payload or {}).get("metadata", {}).get("source")
+                if source:
+                    sources.add(source)
+            if offset is None:
+                return sources
 
-            self.client.create_collection(
-                collection_name=self.collection_name,
-                vectors_config=VectorParams(
-                    size=len(sample_vector),
-                    distance=Distance.COSINE,
-                ),
-            )
-
-        return QdrantVectorStore(
-            client=self.client,
-            collection_name=self.collection_name,
-            embedding=self.embeddings,
-        )
-
-    def _document_hash(self, file_path: Path) -> str:
-
-        return hashlib.sha256(
-            file_path.read_bytes()
-        ).hexdigest()
-
-    def _document_filter(self, source: str):
-
-        return Filter(
-            must=[
-                FieldCondition(
-                    key="metadata.source",
-                    match=MatchValue(value=source),
-                )
-            ]
-        )
-
-    def delete_document(self, source: str):
-
-        self.client.delete(
-            collection_name=self.collection_name,
-            points_selector=self._document_filter(source),
+    # --------------------------------------------------------------- commands
+    def delete_document(self, source: str) -> None:
+        self._client.delete(
+            collection_name=self._collection_name,
+            points_selector=self._source_filter(source),
             wait=True,
         )
 
@@ -97,146 +110,70 @@ class DocumentIndexService:
         self,
         file_path: Path,
         source: str,
+        *,
         replace: bool = False,
-    ):
+        skip_unchanged: bool = False,
+    ) -> IndexedDocument:
+        """Chunk and index a file.
 
-        documents = self.loader.load_file(file_path)
+        ``replace`` removes existing chunks for ``source`` first (so a shorter
+        file leaves no stale chunks). ``skip_unchanged`` is a no-op when the
+        stored content hash matches the file on disk.
+        """
+        file_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
 
+        if skip_unchanged and self._stored_hash(source) == file_hash:
+            return IndexedDocument(source=source, chunks=0, file_hash=file_hash, status="unchanged")
+
+        documents = self._loader.load_file(file_path)
         for document in documents:
-
             document.metadata["source"] = source
+            document.metadata["file_hash"] = file_hash
 
-            document.metadata["file_hash"] = (
-                self._document_hash(file_path)
-            )
-
-        chunks = self.splitter.split_documents(documents)
+        chunks = self._splitter.split_documents(documents)
+        ids = []
+        for index, chunk in enumerate(chunks):
+            chunk.metadata["chunk_index"] = index
+            ids.append(str(uuid.uuid5(uuid.NAMESPACE_URL, f"{source}:{index}")))
 
         if replace:
             self.delete_document(source)
 
-        ids = []
+        if chunks:
+            self.vector_store.add_documents(documents=chunks, ids=ids)
 
-        for index, chunk in enumerate(chunks):
+        logger.info("Indexed %s (%d chunks)", source, len(chunks))
+        return IndexedDocument(source=source, chunks=len(chunks), file_hash=file_hash)
 
-            chunk.metadata["chunk_index"] = index
+    def ingest_folder(self, folder: Path) -> list[IndexedDocument]:
+        return [
+            self.index_file(path, str(path.resolve()), replace=True)
+            for path in self._loader.discover(folder)
+        ]
 
-            chunk_id = str(
-                uuid.uuid5(
-                    uuid.NAMESPACE_URL,
-                    f"{source}:{index}",
-                )
-            )
+    def sync_folder(self, folder: Path) -> SyncResult:
+        """Make the index match ``folder``: add/update changed files, drop removed ones."""
+        folder = folder.resolve()
+        current = {str(path.resolve()): path for path in self._loader.discover(folder)}
 
-            ids.append(chunk_id)
-
-        self.vector_store.add_documents(
-            documents=chunks,
-            ids=ids,
-        )
-
-        return {
-            "source": source,
-            "chunks": len(chunks),
-            "file_hash": self._document_hash(file_path),
-        }
-
-    def ingest_folder(self, folder_path: Path):
-
-        results = []
-
-        for file_path in folder_path.rglob("*"):
-
-            if not file_path.is_file():
-                continue
-
-            if file_path.suffix.lower() not in {
-                ".pdf",
-                ".docx",
-                ".txt",
-                ".md",
-            }:
-                continue
-
-            source = str(file_path.resolve())
-
-            results.append(
-                self.index_file(
-                    file_path=file_path,
-                    source=source,
-                    replace=True,
-                )
-            )
-
-        return results
-
-    def sync_folder(self, folder_path: Path):
-
-        folder_path = folder_path.resolve()
-
-        current_files = {
-            str(file.resolve())
-            for file in folder_path.rglob("*")
-            if file.is_file()
-            and file.suffix.lower() in {".pdf", ".docx", ".txt", ".md"}
-        }
-
-        existing_sources = set()
-
-        offset = None
-
-        while True:
-
-            points, offset = self.client.scroll(
-                collection_name=self.collection_name,
-                offset=offset,
-                limit=256,
-                with_payload=True,
-                with_vectors=False,
-            )
-
-            for point in points:
-
-                source = (
-                    point.payload.get("metadata", {}).get("source")
-                )
-
-                if source:
-                    existing_sources.add(source)
-
-            if offset is None:
-                break
-
-        folder_prefix = str(folder_path) + str(Path("/"))
-
-        existing_folder_sources = {
+        folder_prefix = str(folder) + str(Path("/"))
+        stale = {
             source
-            for source in existing_sources
-            if source.startswith(folder_prefix)
+            for source in self._indexed_sources()
+            if source.startswith(folder_prefix) and source not in current
         }
 
-        deleted = existing_folder_sources - current_files
+        results = [
+            self.index_file(path, source, replace=True, skip_unchanged=True)
+            for source, path in current.items()
+        ]
 
-        added_or_updated = []
-
-        for file_path in current_files:
-
-            file = Path(file_path)
-
-            result = self.index_file(
-                file_path=file,
-                source=file_path,
-                replace=True,
-            )
-
-            added_or_updated.append(result)
-
-        for source in deleted:
-
+        for source in stale:
             self.delete_document(source)
 
-        return {
-            "indexed": len(added_or_updated),
-            "deleted": len(deleted),
-            "results": added_or_updated,
-        }
+        return SyncResult(
+            indexed=sum(1 for r in results if r.status == "indexed"),
+            unchanged=sum(1 for r in results if r.status == "unchanged"),
+            deleted=len(stale),
+            results=results,
+        )
