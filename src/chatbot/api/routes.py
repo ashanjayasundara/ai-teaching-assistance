@@ -59,3 +59,10 @@ async def stream_chat(request: ChatRequest):
             "X-Accel-Buffering": "no",
         },
     )
+
+@router.post("/chat-marketing", response_model=ChatResponse)
+def chat(request: ChatRequest):
+
+    answer = chat_service.chat_marketing(request.question, request.user_id)
+
+    return ChatResponse(answer=answer)

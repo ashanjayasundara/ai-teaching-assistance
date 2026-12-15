@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from chatbot.core.config import settings
 from chatbot.api.routes import router
 from chatbot.api.knowledge_routes import router as knowledge_router
+from chatbot.core.dependencies import get_database_service
 
 app = FastAPI(
     title=settings.APP_NAME,

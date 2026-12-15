@@ -1,7 +1,10 @@
 import json
 
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_classic.chains import create_sql_query_chain
+from langchain_community.tools.sql_database.tool import QuerySQLDataBaseTool
 from chatbot.core.response_cache import ResponseCache
+from chatbot.providers.database_factory import create_database
 from chatbot.providers.llm_factory import create_llm
 from chatbot.services.document_index_service import DocumentIndexService
 from chatbot.core.config import settings
@@ -11,6 +14,7 @@ class ChatService:
 
     def __init__(self, document_index_service: DocumentIndexService, cache: ResponseCache):
         self.llm = create_llm()
+        self.db =  create_database()
         self.cache = cache
         self.collection = settings.QDRANT_COLLECTION
         self.prompt = ChatPromptTemplate.from_messages(
@@ -51,6 +55,7 @@ Retrieved context:
         self.vector_store = document_index_service.vector_store
         self.chain = self.prompt | self.llm
 
+    
     def chat(self, question: str, user_id: str) -> str:
         cache_key = self.cache.generate_key(
             question,
@@ -77,7 +82,7 @@ Retrieved context:
         )
 
         return answer
-
+    
     async def stream_chat(self, question: str, user_id: str):
         cache_key = self.cache.generate_key(
             question,
@@ -116,3 +121,14 @@ Retrieved context:
         )
 
         yield "data: [DONE]\n\n"
+    
+    def chat_marketing(self, question: str, user_id: str) -> str:
+           generate_query = create_sql_query_chain(self.llm, self.db )
+        #    query = generate_query.invoke({"question": question})
+           execute_query =   QuerySQLDataBaseTool(db=self.db)
+           chain = generate_query | execute_query
+           response = chain.invoke({"question": question})
+           answer = response.content
+           
+           print(answer)
+           return answer

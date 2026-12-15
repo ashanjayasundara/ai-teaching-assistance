@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     APP_NAME: str = "LangChain AI Chatbot"
     APP_ENV: str = "local"
@@ -9,7 +10,7 @@ class Settings(BaseSettings):
 
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.2"
-    EMBEDDING_MODEL:str = ""
+    EMBEDDING_MODEL: str = ""
 
     AWS_REGION: str = "us-east-1"
     AWS_BEDROCK_MODEL_ID: str = ""
@@ -29,19 +30,22 @@ class Settings(BaseSettings):
     CONTEXT_WINDOW_SIZE: int = 100
 
     QDRANT_URL: str = ""
-    QDRANT_API_KEY:str = ""
-    QDRANT_COLLECTION:str ="knowledge-base"
+    QDRANT_API_KEY: str = ""
+    QDRANT_COLLECTION: str = "knowledge-base"
 
-    REDIS_CACHE_HOST:str =""
-    REDIS_CACHE_PORT:int = 6379
-    REDIS_CACHE_DB_INDEX:int = 0
+    REDIS_CACHE_HOST: str = ""
+    REDIS_CACHE_PORT: int = 6379
+    REDIS_CACHE_DB_INDEX: int = 0
 
+    DB_USERNAME: str = ""
+    DB_PASSWORD: str = ""
+    DB_HOST: str = ""
+    DB_SCHEMA: str = ""
+    DB_DIALECT: str = ""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        case_sensitive=False,
-        extra="ignore"
+        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
     )
+
 
 settings = Settings()
