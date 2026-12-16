@@ -6,9 +6,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from chatbot.api.auth_routes import router as auth_router
 from chatbot.api.error_handlers import register_error_handlers
 from chatbot.api.knowledge_routes import router as knowledge_router
 from chatbot.api.routes import router as chat_router
+from chatbot.api.session_routes import router as session_router
+from chatbot.api.usage_routes import router as usage_router
 from chatbot.core.config import Settings, get_settings
 from chatbot.core.container import Container
 from chatbot.core.logging import configure_logging
@@ -38,8 +41,14 @@ def create_app(
     app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
     register_error_handlers(app)
 
-    app.include_router(chat_router, prefix="/api/v1")
-    app.include_router(knowledge_router, prefix="/api/v1")
+    for router in (
+        auth_router,
+        chat_router,
+        session_router,
+        usage_router,
+        knowledge_router,
+    ):
+        app.include_router(router, prefix="/api/v1")
 
     @app.get("/health", tags=["Health"])
     def health() -> dict[str, str]:

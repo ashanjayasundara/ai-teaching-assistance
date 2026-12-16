@@ -18,6 +18,7 @@ def create_llm(settings: Settings) -> BaseChatModel:
             temperature=settings.temperature,
             num_predict=settings.max_generated_tokens,
             num_ctx=settings.context_window_size,
+            reasoning=settings.ollama_reasoning,
             keep_alive="10m",
         )
 

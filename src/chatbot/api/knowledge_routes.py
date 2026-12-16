@@ -4,9 +4,9 @@ The services are synchronous (Qdrant client, file I/O), so these are plain
 ``def`` endpoints that FastAPI runs in its threadpool.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from chatbot.api.dependencies import IndexServiceDep, PathResolverDep
+from chatbot.api.dependencies import IndexServiceDep, PathResolverDep, get_admin_user
 from chatbot.schemas.document import (
     DocumentDeleteRequest,
     DocumentDeleteResponse,
@@ -18,7 +18,12 @@ from chatbot.schemas.document import (
     SyncResponse,
 )
 
-router = APIRouter(prefix="/knowledge", tags=["Knowledge Base"])
+# Managing the shared knowledge base is restricted to administrators.
+router = APIRouter(
+    prefix="/knowledge",
+    tags=["Knowledge Base"],
+    dependencies=[Depends(get_admin_user)],
+)
 
 
 @router.post("/ingest-folder", response_model=FolderIngestResponse)

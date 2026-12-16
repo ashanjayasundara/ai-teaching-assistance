@@ -27,3 +27,23 @@ class UnsupportedFileTypeError(ChatbotError):
 
 class UnsafeSQLError(ChatbotError):
     """The generated SQL is not a single, read-only statement."""
+
+
+class AuthenticationError(ChatbotError):
+    """Missing, invalid or expired credentials."""
+
+
+class PermissionDeniedError(ChatbotError):
+    """The authenticated user may not perform this action."""
+
+
+class ConflictError(ChatbotError):
+    """The request conflicts with existing data (e.g. duplicate username)."""
+
+
+class ResourceNotFoundError(ChatbotError):
+    """A requested record does not exist (or is not visible to the user)."""
+
+
+class QuotaExceededError(ChatbotError):
+    """The user has used up their daily or monthly token allowance."""

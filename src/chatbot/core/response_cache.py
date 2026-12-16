@@ -13,7 +13,7 @@ from chatbot.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
-_KEY_PREFIX = "rag:response:"
+_KEY_PREFIX = "rag:response:v2:"
 
 
 class ResponseCache:
